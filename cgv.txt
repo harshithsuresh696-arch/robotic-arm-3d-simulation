@@ -1,0 +1,95 @@
+
+Program:
+import glfw
+from OpenGL.GL import *
+from OpenGL.GLU import *
+# Joint angles base_angle = 0
+lower_angle = 0
+upper_angle = 0
+gripper_angle = 0
+# Animation animate = False t = 0.0
+pose1 = [0, 20, 30, 10]
+pose2 = [90, 45, 60, 25]
+def interpolate(a, b, t): return a + (b - a) * t
+# ⬛ Custom cube (NO GLUT) def draw_cube():
+glBegin(GL_LINES)
+vertices = [
+[-0.5, -0.5, -0.5], [0.5, -0.5, -0.5],
+[0.5, -0.5, -0.5], [0.5, 0.5, -0.5],
+[0.5, 0.5, -0.5], [-0.5, 0.5, -0.5],
+[-0.5, 0.5, -0.5], [-0.5, -0.5, -0.5],
+[-0.5, -0.5, 0.5], [0.5, -0.5, 0.5],
+[0.5, -0.5, 0.5], [0.5, 0.5, 0.5],
+[0.5, 0.5, 0.5], [-0.5, 0.5, 0.5],
+[-0.5, 0.5, 0.5], [-0.5, -0.5, 0.5],
+[-0.5, -0.5, -0.5], [-0.5, -0.5, 0.5],
+[0.5, -0.5, -0.5], [0.5, -0.5, 0.5],
+[0.5, 0.5, -0.5], [0.5, 0.5, 0.5],
+[-0.5, 0.5, -0.5], [-0.5, 0.5, 0.5]
+]
+for v in vertices: glVertex3fv(v)
+glEnd()
+def draw_arm():
+global base_angle, lower_angle, upper_angle, gripper_angle
+glPushMatrix()
+# BASE
+glRotatef(base_angle, 0, 1, 0)
+glColor3f(1, 0, 0) draw_cube()
+# LOWER ARM
+glTranslatef(0, 1, 0)
+glRotatef(lower_angle, 1, 0, 0)
+glPushMatrix()
+glScalef(0.5, 2, 0.5)
+glColor3f(0, 1, 0) draw_cube()
+glPopMatrix()
+# UPPER ARM
+glTranslatef(0, 2, 0)
+glRotatef(upper_angle, 1, 0, 0) glPushMatrix()
+glScalef(0.4, 1.5, 0.4)
+glColor3f(0, 0, 1) draw_cube()
+glPopMatrix()
+# GRIPPER
+glTranslatef(0, 1.5, 0)
+glRotatef(gripper_angle, 0, 0, 1) glPushMatrix()
+glScalef(0.3, 0.6, 0.3)
+glColor3f(1, 1, 0) draw_cube()
+glPopMatrix()
+glPopMatrix()
+def key_callback(window, key, scancode, action, mods):
+global base_angle, lower_angle, upper_angle, gripper_angle, animate
+if action == glfw.PRESS or action == glfw.REPEAT:
+if key == glfw.KEY_A: base_angle -= 5
+elif key == glfw.KEY_D: base_angle += 5
+elif key == glfw.KEY_W: lower_angle += 5
+elif key == glfw.KEY_S: lower_angle -= 5
+elif key == glfw.KEY_Q: upper_angle += 5
+elif key == glfw.KEY_E: upper_angle -= 5
+elif key == glfw.KEY_O: gripper_angle += 2
+elif key == glfw.KEY_P: gripper_angle -= 2
+elif key == glfw.KEY_SPACE: animate = True
+def update_animation(): global t, animate
+global base_angle, lower_angle, upper_angle, gripper_angle
+if animate: t += 0.01
+if t > 1: t = 0
+animate = False
+base_angle = interpolate(pose1[0], pose2[0], t) lower_angle = interpolate(pose1[1], pose2[1], t) upper_angle = interpolate(pose1[2], pose2[2], t) gripper_angle = interpolate(pose1[3], pose2[3], t)
+def main():
+if not glfw.init():
+print("GLFW failed") return
+window = glfw.create_window(800, 600, "Robotic Arm", None, None)
+if not window:
+print("Window failed") glfw.terminate() return
+glfw.make_context_current(window) glfw.set_key_callback(window, key_callback)
+glEnable(GL_DEPTH_TEST)
+# Projection
+glMatrixMode(GL_PROJECTION)
+gluPerspective(45, 800 / 600, 0.1, 100) glMatrixMode(GL_MODELVIEW)
+while not glfw.window_should_close(window):
+glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+glLoadIdentity()
+# Camera
+gluLookAt(6, 6, 12, 0, 0, 0, 0, 1, 0)
+update_animation() draw_arm()
+glfw.swap_buffers(window) glfw.poll_events()
+glfw.terminate()
+if name == " main ": main()
